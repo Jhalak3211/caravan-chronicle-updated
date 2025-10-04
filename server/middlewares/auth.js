@@ -1,8 +1,11 @@
 // server/middleware/auth.js
 
-const jwt = require('jsonwebtoken');
+// server/middleware/auth.js
 
-module.exports = function(req, res, next) {
+import pkg from 'jsonwebtoken'; // Import the default package object
+const { verify } = pkg;       // Access the 'verify' function from the object
+
+export default function(req, res, next) {
   const token = req.header('x-auth-token');
 
   if (!token) {
@@ -10,10 +13,11 @@ module.exports = function(req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Use the correctly destructured 'verify' function
+    const decoded = verify(token, process.env.JWT_SECRET);
     req.user = decoded.user;
     next();
   } catch (err) {
     res.status(401).json({ msg: 'Token is not valid' });
   }
-};
+}

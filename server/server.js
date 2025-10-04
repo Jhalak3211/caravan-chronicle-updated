@@ -1,21 +1,20 @@
 // server/server.js
 
-// 1. Load Environment Variables
-require('dotenv').config();
 
-const express = require('express');
-const cors = require('cors');
-const connectDB = require('./Configs/db.js');
+import 'dotenv/config';
+import express, { json } from 'express';
+import cors from 'cors';
+import connectDB from './Configs/db.js';
 connectDB(); 
 
-const authMiddleware = require('./middlewares/auth.js');
-const authRoutes = require('./routes/authRoutes.js');
+import authMiddleware from './middlewares/auth.js';
+import authRoutes from './routes/authRoutes.js';
 
 // Initialize the app
 const app = express();
 
 // Middlewares
-app.use(express.json()); // Allows parsing of JSON request bodies
+app.use(json()); // Allows parsing of JSON request bodies
 app.use(cors());         // Enables Cross-Origin Resource Sharing
 
 // Define Routes
