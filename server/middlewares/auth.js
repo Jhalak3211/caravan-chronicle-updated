@@ -3,6 +3,7 @@
 // server/middleware/auth.js
 
 import pkg from 'jsonwebtoken'; // Import the default package object
+import User from '../models/User.js';
 const { verify } = pkg;       // Access the 'verify' function from the object
 
 export default function(req, res, next) {
