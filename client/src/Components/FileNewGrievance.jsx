@@ -1,141 +1,157 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import axios from "axios";
-import Loading from './Loading';
-function FileNewGrievance(props) {
-  const [data, setData] = React.useState({subject:"", description:"", department:""});
-  const [submit, setSubmit] = React.useState(false);
-  function handleChange(e){
-    setData({...data, [e.target.name]: e.target.value});
-  }
-  const token = localStorage.getItem("token");
- let config = {
-   method: "post",
-   maxBodyLength: Infinity,
-   url: "http://localhost:3000/api/v1/complaints/",
-   headers: {
-     Authorization:
-       `Bearer ${token}`,
-     "Content-Type": "application/json",
-   },
-   data: data,
- };
-  function handleSubmit(e){
-    console.log(data)
-    e.preventDefault();
-    if(data.subject=="" || data.description=="" || data.department==""){
-      alert("Please fill all the fields");
-    }
-    else{
-      setLoading(true)
-      axios
-        .request(config)
-        .then((response) => {
-          console.log(JSON.stringify(response.data));
-          setSubmit(true);
-          setLoading(false)
-          alert("Grievance Filed Successfully")
-          window.location.reload(true);
-        })
-        .catch((error) => {
-          console.log(error);
-          alert("Error Occured:"+error.response.data.message);
-        });
-    }
+// client/src/CitizenDashboard.jsx
 
-  }
-  const [loading, setLoading] = React.useState(false);
-  function checkLogin() {
-    if (!token) {
-      navigate("/userAdminLogin");
-    }
-  }
-  return (
-    <>
-      {checkLogin}
+import React, { useState } from "react";
+// Import the utility that automatically handles the JWT token
+import createAuthenticatedApi from './api/Api.js'; 
 
-      <div
-        className={
-          props.visible == "new"
-            ? "p-4 update-profile-content dashboard w-full md:w-3/4 h-100  pt-10"
-            : "hidden"
+export default function CitizenDashboard() {
+  const [image, setImage] = useState(null);
+  // Renamed 'text' to 'description' for clarity and backend alignment
+  const [description, setDescription] = useState(""); 
+  const [location, setLocation] = useState({ lat: "", lon: "" });
+  const [isSubmitting, setIsSubmitting] = useState(false); 
+
+  const handleImageChange = (e) => {
+    // Only capture the file object
+    setImage(e.target.files[0]);
+  };
+
+  const getLocation = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocation({
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+          });
+          // NOTE: We replace alert() with console.log() per guidelines
+          console.log("Location fetched successfully!"); 
+        },
+        (err) => {
+          console.error("Unable to fetch location:", err);
         }
-      >
-        <h1 className="md:text-7xl text-4xl font-bold text-black capitalize dark:text-black py-4 text-center px-20  ">
-          File New Grievance
-        </h1>
-        <div className='flex justify-center'>
-          <form className="border-2 shadow-2xl p-6 mt-8 w-11/12 md:w-4/6 rounded-xl">
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-1 px-4">
-              <div>
-                <label className="text-black dark:text-gray-200" htmlFor="Dept">
-                  Department
-                </label>
-                <select
-                  className="block w-full px-4 py-2 mt-2 text-gray-700 bg-white border border-gray-300 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-500 dark:focus:border-blue-500 focus:outline-none focus:ring"
-                  onChange={(e) => handleChange(e)}
-                  name="department"
-                  value={data.department}
-                >
-                  <option>--SELECT--</option>
-                  <option value="Education">Education</option>
-                  <option value="Health">Health</option>
-                  <option value="Transport">Transport</option>
-                  <option value="Pension">Pension</option>
-                  <option value="other">other</option>
-                </select>
-              </div>
+      );
+    } else {
+      console.log("Geolocation is not supported by this browser.");
+    }
+  };
 
-              <div>
-                <label
-                  className="text-black dark:text-gray-200"
-                  htmlFor="Subject"
-                >
-                  Subject
-                </label>
-                <input
-                  id="Subject"
-                  name="subject"
-                  type="text"
-                  className="block w-full px-4 py-2 mt-2 text-gray-700 bg-white border border-gray-300 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-500 dark:focus:border-blue-500 focus:outline-none focus:ring"
-                  onChange={(e) => handleChange(e)}
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    // --- CRITICAL CLIENT-SIDE VALIDATION ---
+    if (!description || !location.lat || !location.lon) {
+        console.log("Validation Failed: Please describe the problem and fetch the location.");
+        // We stop here if required fields are missing
+        return; 
+    }
+
+    setIsSubmitting(true);
+    
+    // CRITICAL STEP 1: Create the FormData object for file upload
+    const formData = new FormData();
+    
+    // Append form data fields
+    // We use the description's start as the 'title' since no specific title field exists in JSX
+    formData.append('title', description.substring(0, 50)); 
+    formData.append('description', description);
+    formData.append('latitude', location.lat);
+    formData.append('longitude', location.lon);
+    
+    // CRITICAL STEP 2: Append the image file using the required key 'photo'
+    if (image) {
+        // The key 'photo' MUST match the server's upload.single('photo')
+        formData.append('photo', image); 
+    }
+
+    try {
+        // CRITICAL STEP 3: Use the authenticated API instance
+        const api = createAuthenticatedApi();
+        
+        const res = await api.post('/complaints', formData);
+
+        console.log(`Problem submitted successfully! Tracking ID: ${res.data.complaint._id}`);
+        
+        // Reset form after successful submission
+        setDescription('');
+        setImage(null);
+        setLocation({ lat: "", lon: "" });
+        
+        // Inform user (using console or a better UI notification)
+        console.log("Grievance Filed. Status: OPEN.");
+
+    } catch (error) {
+        const errorMsg = error.response?.data?.msg || "Submission failed. Please check network and login.";
+        console.error("Submission failed:", errorMsg, error);
+    } finally {
+        setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-6">
+      <div className="w-full max-w-lg bg-white shadow-lg rounded-xl p-6 space-y-4">
+        <h1 className="text-2xl font-bold text-center">Citizen Dashboard</h1>
+
+        <form onSubmit={handleSubmit}> 
+            <div>
+              <label className="block font-medium mb-1">Upload Photo</label>
+              {/* Ensure this is NOT inside a conditional block */}
+              <input type="file" accept="image/*" onChange={handleImageChange} /> 
+              {image && (
+                <img
+                  src={URL.createObjectURL(image)}
+                  alt="Preview"
+                  className="mt-3 w-full h-48 object-cover rounded-lg border"
                 />
-                {loading == true && <Loading />}
-              </div>
-              <div>
-                <label
-                  className="text-black dark:text-gray-200"
-                  htmlFor="passwordConfirmation"
+              )}
+            </div>
+
+            <div>
+              <label className="block font-medium mb-1">Describe Problem</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Write your problem here..."
+                className="w-full border rounded-lg p-2"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block font-medium mb-1">Location</label>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="text"
+                  value={
+                    location.lat && location.lon
+                      ? `${location.lat}, ${location.lon}`
+                      : "Location not set"
+                  }
+                  readOnly
+                  placeholder="Click button to fetch location"
+                  className="flex-1 border rounded-lg p-2"
+                  required // Make sure location data is required
+                />
+                <button
+                  type="button" 
+                  onClick={getLocation}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                 >
-                  Write your complaint
-                </label>
-                <textarea
-                  id="textarea"
-                  name="description"
-                  type="textarea"
-                  className="block w-full px- py-8 mt-2 text-gray-700 bg-white border border-gray-300 rounded-md dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600 focus:border-blue-500 dark:focus:border-blue-500 focus:outline-none focus:ring"
-                  onChange={(e) => handleChange(e)}
-                ></textarea>
+                  Fetch GPS
+                </button>
               </div>
             </div>
 
-            <div className="flex justify-around mt-6 " color="black">
-              <button
-                type="submit"
-                className="bg-light-green p-2 md:p-3 w-32 rounded-3xl text-white text-xl"
-                onClick={(e) => handleSubmit(e)}
-              >
-                Submit
-              </button>
-            </div>
-            <div className="text-light-green flex justify-center mt-3">
-              {submit ? "Your complaint has been filed" : ""}
-            </div>
-          </form>
-        </div>
+            <button
+              type="submit" 
+              className="w-full bg-green-600 hover:bg-green-700 text-white p-2 rounded-lg transition"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Submitting..." : "Submit Problem"}
+            </button>
+        </form>
       </div>
-    </>
+    </div>
   );
 }
-
-export default FileNewGrievance;
