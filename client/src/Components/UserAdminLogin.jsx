@@ -35,19 +35,17 @@ function Login(props) {
     if (loginData.email === "" || loginData.password === "") {
       setLoading(false);
       alert("Please fill all the fields");
-      return; // Stop execution if fields are empty
+      return; 
     }
 
     try {
-      // The backend only uses email/password, so we only need to pass the identifier and password.
-      // The backend will check the user's role from the JWT payload.
+
       await login(loginData.email, loginData.password);
 
-      // 3. LOGIC SIMPLIFICATION: Redirect based on the role stored in the context
       if (userRole === "Citizen") {
         navigate("/userpage");
       } else if (userRole === "Officer") {
-        navigate("/adminpage"); // Or whichever specific route is for Officers
+        navigate("/adminpage"); 
       } else if (userRole === "Admin") {
         navigate("/MainAdminPage");
       }
