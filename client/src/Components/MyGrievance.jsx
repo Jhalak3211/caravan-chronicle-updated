@@ -1,140 +1,71 @@
-import React, { useState, useEffect, Fragment } from "react";
-import moment from "moment";
-import Modal from "./Modal";
-import Loading from "./Loading";
-import { useNavigate } from "react-router-dom";
+// client/src/Components/MyGrievance.jsx
 
-// IMPORT SECURE UTILITIES
-import { useAuth } from '../context/AuthContext.jsx'; 
+import React, { useState, useEffect } from 'react';
 import createAuthenticatedApi from '../api/Api.js'; 
+import { useAuth } from '../context/AuthContext.jsx'; 
+import { useNavigate } from 'react-router-dom';
 
-
-export default function MyGrievance(props) {
-  // Use context for navigation and security check
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth(); 
-  
-  const [grievances, setGrievances] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isVisible, setIsVisible] = useState(false);
-  const [actionHistory, setActionHistory] = useState();
-  const [rating, setRating] = useState(-1);
-
-  // Function to refetch data after any action (replaces window.location.reload)
-  const fetchGrievances = async () => {
-    // Basic authentication guard
-    if (!isAuthenticated) {
-        navigate("/userlogin");
-        return;
-    }
+export default function MyGrievance() {
+    const { isAuthenticated } = useAuth(); 
+    const navigate = useNavigate();
     
-    try {
-      const api = createAuthenticatedApi();
-      // Fetch only the current user's complaints
-      const response = await api.get('/complaints/my');
-      
-      // Assume the backend returns an array of complaint objects
-      const sortedGrievances = response.data.sort((a, b) => 
-        a.status > b.status ? 1 : b.status > a.status ? -1 : 0
-      );
-      
-      setGrievances(sortedGrievances);
-    } catch (error) {
-      console.error("Error fetching grievances:", error);
-      // Optional: Handle token expiration redirect here
-    } finally {
-      setLoading(false);
-    }
-  };
+    const [complaints, setComplaints] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
-  // Initial Data Fetch
-  useEffect(() => {
-    // Only run if the user is authenticated (prevents errors)
-    if (isAuthenticated) {
-        fetchGrievances();
-    }
-  }, [isAuthenticated]); // Rerun if auth status changes
+    const fetchMyComplaints = async () => {
+        setLoading(true);
+        try {
+            const api = createAuthenticatedApi();
+            // GET /api/complaints/my - Fetches complaints submitted by the current user's ID
+            const response = await api.get('/complaints/my');
+            
+            // Sort by status (Resolved first, then In Progress, then Open)
+            const sorted = response.data.sort((a, b) => {
+                if (a.status === 'RESOLVED') return -1;
+                if (b.status === 'RESOLVED') return 1;
+                return new Date(b.created_at) - new Date(a.created_at);
+            });
 
-  // ... (handleAction, changeRating, togglePasswordVisibility logic remains the same) ...
+            setComplaints(sorted);
+            
+        } catch (err) {
+            console.error("Error fetching complaints:", err);
+            setError("Failed to load your complaints history. Please try logging in again.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
-  // REFACTOR: Reopen function using the standard status update endpoint
-  const handleReopen = async (id) => {
-    setLoading(true);
-    try {
-      const api = createAuthenticatedApi();
-      // Use the standard status update endpoint: PUT /api/complaints/:id/status
-      await api.put(`complaints/${id}/status`, { status: 'IN_PROGRESS' }); 
+    // Initial Data Fetch and Security Check
+    useEffect(() => {
+        if (!isAuthenticated) {
+            navigate("/userlogin");
+            return;
+        }
+        fetchMyComplaints();
+    }, [isAuthenticated, navigate]);
 
-      alert("Reopened Successfully");
-      await fetchGrievances(); // Refresh data using the clean function
-    } catch (error) {
-      console.error(error);
-      alert("Error Occured during Reopen");
-    } finally {
-        setLoading(false);
-    }
-  };
-  
-  // NOTE: We do not have a dedicated 'reminder' endpoint in the basic feature list.
-  // We recommend removing this complex logic for now or implementing it in the backend first.
-  
-  // REFACTOR: Rating function
-  const handleRating = async (id) => {
-    if (rating === -1) {
-      alert("Rating not given");
-      return;
-    }
-    setLoading(true);
-    try {
-      const api = createAuthenticatedApi();
-      // NOTE: Assuming backend uses PUT or PATCH for rating
-      // You may need to create a dedicated backend route for rating: PUT /api/complaints/rate/:id
-      await api.patch(`complaints/rate/${id}`, { rating: rating }); 
+    if (loading) return <div className="text-center p-8">Loading Complaints...</div>;
+    if (error) return <div className="text-red-500 text-center p-8">{error}</div>;
+    if (complaints.length === 0) return <div className="text-center p-8">You have not filed any grievances yet.</div>;
 
-      alert("Rating submitted");
-      await fetchGrievances();
-    } catch (error) {
-      console.error(error);
-      alert("Error Occured during Rating");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // REFACTOR: Delete function
-  const handleDelete = async (id) => {
-    setLoading(true);
-    try {
-      const api = createAuthenticatedApi();
-      await api.delete(`complaints/${id}`);
-      
-      alert("Deleted Successfully");
-      await fetchGrievances(); // Refresh data
-    } catch (error) {
-      console.error(error);
-      alert("Error Occured during Delete");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ... (JSX rendering logic needs to be updated to handle loading state) ...
-  
-  if (loading) return <Loading />;
-  if (!isAuthenticated) return <p>Please login to view your grievances.</p>;
-
-  // ... (Return JSX table structure, using updated logic)
-  
-  return (
-    <>
-      <div
-        className={ props.visible == "view" ? "p-4 view-grievance dashboard w-full md:w-3/4 h-100 pt-10" : "hidden" }
-      >
-        <h1 className="text-center text-4xl md:text-7xl font-semibold">
-          MY GRIEVANCES
-        </h1>
-        {/* ... (Table Structure remains similar, but uses the new functions) ... */}
-      </div>
-    </>
-  );
+    return (
+        <div className="p-8">
+            <h2 className="text-3xl font-bold mb-6 text-center">My Submitted Grievances</h2>
+            {complaints.map((c) => (
+                <div key={c._id} className="border p-4 mb-4 rounded-lg shadow-sm bg-white">
+                    <p className="font-semibold text-lg">{c.title}</p>
+                    <p className="text-gray-600">Status: 
+                        <span className={`font-bold ml-2 ${
+                            c.status === 'RESOLVED' ? 'text-green-600' : c.status === 'IN_PROGRESS' ? 'text-yellow-600' : 'text-red-600'
+                        }`}>
+                            {c.status}
+                        </span>
+                    </p>
+                    <p className="text-sm text-gray-500">Filed on: {new Date(c.created_at).toLocaleDateString()}</p>
+                </div>
+            ))}
+        </div>
+    );
 }

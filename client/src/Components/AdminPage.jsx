@@ -1,10 +1,9 @@
-// client/src/Components/AdminPage.jsx (Conceptual Code)
+// client/src/Components/AdminPage.jsx (Conceptual Code for Staff Dashboard)
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx'; 
 import createAuthenticatedApi from '../api/Api.js'; 
-// import Loading from './Loading.jsx'; // Assuming you have a Loading component
 
 export default function AdminPage() {
     const { user, isAuthenticated, isLoading } = useAuth();
@@ -14,19 +13,16 @@ export default function AdminPage() {
     const [dataLoading, setDataLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    // --- RBAC CHECK AND REDIRECTION ---
+    // RBAC CHECK: Redirect unauthorized users
     useEffect(() => {
-        if (!isLoading) {
-            // 1. Check if user is logged in
-            if (!isAuthenticated) {
-                navigate("/userlogin", { replace: true });
-                return;
-            }
-            // 2. Check Role: Only Staff or Admin are allowed on this dashboard
+        if (!isLoading && isAuthenticated && user) {
             if (user.role !== 'staff' && user.role !== 'admin') {
-                alert("Access Denied. Redirecting to user page.");
-                navigate("/userpage", { replace: true }); // Redirect to the citizen's view
+                alert("Access Denied. Redirecting.");
+                navigate("/userpage", { replace: true });
             }
+        }
+        if (!isLoading && !isAuthenticated) {
+            navigate("/userlogin", { replace: true });
         }
     }, [isLoading, isAuthenticated, user, navigate]);
 
@@ -36,12 +32,12 @@ export default function AdminPage() {
             setDataLoading(true);
             try {
                 const api = createAuthenticatedApi();
-                // 3. API Call: GET /api/complaints/dashboard (Fetches all OPEN/IN_PROGRESS complaints)
+                // GET /api/complaints/dashboard - Fetches all non-RESOLVED complaints
                 const response = await api.get('/complaints/dashboard'); 
                 setComplaints(response.data);
             } catch (err) {
                 console.error("Error fetching dashboard data:", err);
-                setError("Failed to load management dashboard data.");
+                setError("Failed to load management dashboard data. Check API keys.");
             } finally {
                 setDataLoading(false);
             }
@@ -49,10 +45,11 @@ export default function AdminPage() {
     };
 
     useEffect(() => {
-        if (isAuthenticated && !dataLoading && !complaints.length) {
+        // Fetch only after user details are loaded and confirmed as staff/admin
+        if (isAuthenticated && (user?.role === 'staff' || user?.role === 'admin')) {
             fetchDashboardComplaints();
         }
-    }, [isAuthenticated]); // Fetch data once authenticated
+    }, [isAuthenticated, user]); 
 
     // --- STATUS UPDATE ACTION ---
     const handleStatusUpdate = async (complaintId, newStatus) => {
@@ -60,25 +57,23 @@ export default function AdminPage() {
         
         try {
             const api = createAuthenticatedApi();
-            // 4. API Call: PUT /api/complaints/:id/status
-            const response = await api.put(`/complaints/${complaintId}/status`, {
-                status: newStatus 
-            });
+            // PUT /api/complaints/:id/status
+            await api.put(`/complaints/${complaintId}/status`, { status: newStatus });
             
-            // Success: Update the local state to show the change without full refresh
-            setComplaints(prev => prev.map(c => 
-                c._id === complaintId ? response.data : c
-            ));
+            // Refresh the dashboard data
+            await fetchDashboardComplaints(); 
             alert(`Complaint ${complaintId} status updated to ${newStatus}.`);
 
         } catch (error) {
             console.error("Failed to update status:", error);
-            alert("Failed to update status. Check backend connection.");
+            alert("Failed to update status. Check privileges.");
         }
     };
 
-    if (isLoading || dataLoading) return <div>Loading...</div>; // Use <Loading /> here
-    if (error) return <div className="text-red-500">{error}</div>;
+    if (isLoading || dataLoading) return <div className="text-center p-8">Loading Dashboard...</div>;
+    if (error) return <div className="text-red-500 text-center p-8">{error}</div>;
+    // Check if the user loaded but was unauthorized (the useEffect handles redirect, but this catches immediate rendering)
+    if (!user || (user.role !== 'staff' && user.role !== 'admin')) return null; 
 
     // --- JSX RENDERING ---
     return (
@@ -92,6 +87,7 @@ export default function AdminPage() {
                         <tr>
                             <th className="py-2 px-4 border">ID</th>
                             <th className="py-2 px-4 border">Title</th>
+                            <th className="py-2 px-4 border">Location</th>
                             <th className="py-2 px-4 border">Status</th>
                             <th className="py-2 px-4 border">Action</th>
                         </tr>
@@ -101,19 +97,20 @@ export default function AdminPage() {
                             <tr key={c._id}>
                                 <td className="py-2 px-4 border text-sm">{c._id.substring(0, 8)}...</td>
                                 <td className="py-2 px-4 border">{c.title}</td>
+                                <td className="py-2 px-4 border">{c.location.latitude}, {c.location.longitude}</td>
                                 <td className="py-2 px-4 border">
                                     <span className={`px-2 py-1 rounded text-white ${c.status === 'OPEN' ? 'bg-red-500' : 'bg-yellow-500'}`}>
                                         {c.status}
                                     </span>
                                 </td>
                                 <td className="py-2 px-4 border">
-                                    {/* Dropdown or buttons for status update */}
                                     <select
                                         defaultValue={c.status}
                                         onChange={(e) => handleStatusUpdate(c._id, e.target.value)}
                                         className="p-1 border rounded"
                                     >
-                                        <option value="IN_PROGRESS">Set In Progress</option>
+                                        <option value="OPEN" disabled={c.status === 'IN_PROGRESS'}>Re-Open</option>
+                                        <option value="IN_PROGRESS" disabled={c.status === 'IN_PROGRESS'}>Set In Progress</option>
                                         <option value="RESOLVED">Mark Resolved</option>
                                     </select>
                                 </td>

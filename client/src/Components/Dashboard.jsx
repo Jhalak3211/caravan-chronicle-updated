@@ -1,16 +1,15 @@
+// client/src/Components/Dashboard.jsx
+
 import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import pfp from "../Images/pfp.png";
-
-// 1. IMPORT THE GLOBAL AUTH HOOK
-import { useAuth } from '../context/AuthContext.jsx'; 
+import { useAuth } from '../context/AuthContext.jsx'; // Import the global hook
 
 
 export default function Dashboard(props){
   const navigate = useNavigate();
-  const { logout } = useAuth(); // 👈 ACCESS THE LOGOUT FUNCTION AND USER STATE
+  const { logout } = useAuth(); // ACCESS THE LOGOUT FUNCTION
 
-  // 2. UPDATED LOGOUT HANDLER
   function handleLogout(){
     logout(); // Calls the function to clear localStorage AND reset global user state
     navigate("/userlogin");
@@ -18,12 +17,12 @@ export default function Dashboard(props){
   
     return (
       <div className="dashboard w-1/4 h-100 bg-dark-blue pt-16 hidden md:block ">
-        {/* ... (Existing JSX content remains the same) ... */}
+        {/* ... (Existing navigation links) ... */}
         
-        {/* The current implementation relies on props, which is less ideal but we will keep for now */}
-        <h3
+        {/* LOGOUT BUTTON */}
+        <h3 
           className="mb-4 text-white text-center text-2xl w-4/5 rounded-md mx-auto p-3 cursor-pointer" 
-          onClick={handleLogout} // Calls the context-based logout
+          onClick={handleLogout}
         >
           LOGOUT
         </h3>

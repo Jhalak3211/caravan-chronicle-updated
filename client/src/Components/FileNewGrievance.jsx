@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 // Import the utility that automatically handles the JWT token
-import createAuthenticatedApi from './api/Api.js'; 
+import createAuthenticatedApi from '../api/Api.js'; 
 
 export default function CitizenDashboard() {
   const [image, setImage] = useState(null);
