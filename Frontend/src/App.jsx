@@ -1,14 +1,14 @@
 import React from "react";
-import CitizenDashboard from "./CitizenDashboard";  
-import AdminPage from "./AdminPage";  
-import Login from "./Login";
+import CitizenDashboard from "./assets/components/CitizenDashboard.jsx";
+import AdminPage from "./assets/components/AdminPage.jsx";
+import Login from "./assets/components/Login.jsx";
 
 function App() {
   return (
     <div>
-      <Login/>
-      <CitizenDashboard/>  
-      <AdminPage/> 
+      <Login />
+      <CitizenDashboard />
+      <AdminPage />
     </div>
   );
 }
