@@ -16,10 +16,11 @@ const app = express();
 
 // Middlewares
 app.use(json()); // Allows parsing of JSON request bodies
-app.use(cors());         // Enables Cross-Origin Resource Sharing
+app.use(cors({
+  origin: "http://localhost:5173"
+}));         // Enables Cross-Origin Resource Sharing
 
-// Define Routes
-app.use('/api/auth', authRoutes); 
+
 
 // A simple test route
 app.get('/', (req, res) => {
