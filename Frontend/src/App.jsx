@@ -1,38 +1,24 @@
-import React from "react";
-<<<<<<< HEAD
-import CitizenDashboard from "./CitizenDashboard";  
-<<<<<<< HEAD:src/App.jsx
-import AdminPage from "./adminpage";  
-import StaffDashBoard from "./staffDashBoard";
-=======
-import AdminPage from "./AdminPage";  
-import Login from "./Login";
->>>>>>> e09128bf1e6723e57271926e4271f455c65919d7:Frontend/src/App.jsx
-=======
-import CitizenDashboard from "./assets/components/CitizenDashboard.jsx";
-import AdminPage from "./assets/components/AdminPage.jsx";
-import Login from "./assets/components/Login.jsx";
->>>>>>> origin/intregrate
+import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import Register from "./components/Register.jsx";
+import Login from "./components/Login.jsx";
+import ComplaintForm from "./components/ComplaintForm.jsx";
 
 function App() {
   return (
-    <div>
-<<<<<<< HEAD
-      <Login/>
-      <CitizenDashboard/>  
-      <AdminPage/> 
-      <StaffDashBoard/>
-    </div>
-  );
-}
-export default App;
-=======
-      <Login />
-      <CitizenDashboard />
-      <AdminPage />
-    </div>
+    <Router>
+      <nav className="p-4 bg-gray-800 text-white flex gap-4">
+        <Link to="/register">Register</Link>
+        <Link to="/login">Login</Link>
+        <Link to="/complaint">Submit Complaint</Link>
+      </nav>
+
+      <Routes>
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/complaint" element={<ComplaintForm />} />
+      </Routes>
+    </Router>
   );
 }
 
 export default App;
->>>>>>> origin/intregrate
