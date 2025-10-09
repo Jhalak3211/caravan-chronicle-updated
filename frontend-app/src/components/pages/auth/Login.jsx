@@ -1,14 +1,14 @@
-// src/components/Login.jsx
+
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-// Dark Violet + Golden Yellow Theme
+
 const COLORS = {
-  violetDark: "#2e1834",       // very dark violet / purple
-  violetMid: "#4B0082",        // indigo / strong violet
-  gold: "#CC9901",             // rich golden yellow
-  paleGold: "#e6c676",         // lighter golden accent
+  violetDark: "#2e1834",       
+  violetMid: "#4B0082",       
+  gold: "#CC9901",            
+  paleGold: "#e6c676",         
   glass: "rgba(255, 255, 255, 0.1)",
 };
 
@@ -28,7 +28,10 @@ export default function Login() {
       if (res.data.token) {
         localStorage.setItem("token", res.data.token);
         alert("Logged in successfully!");
-        navigate("/complaint");
+        if (res.data.user.role === 'admin') navigate('/admin-dashboard');
+        else if (res.data.user.role === 'staff') navigate('/staff-dashboard');
+        else navigate('/profile');
+
       } else {
         alert("Login failed. No token received.");
       }

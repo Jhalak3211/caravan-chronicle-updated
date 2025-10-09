@@ -1,14 +1,17 @@
-// server/routes/authRoutes.js
-
 import express from 'express';
 import { registerUser, loginUser } from '../controllers/authController.js';
+import { protect, authorizeRoles } from '../middlewares/auth.js';
 
 const router = express.Router();
 
-// @route   POST /api/auth/register
+// Public routes
 router.post('/register', registerUser);
-
-// @route   POST /api/auth/login
 router.post('/login', loginUser);
 
+// Protected routes
+router.get('/profile', protect, (req, res) => res.json({ msg: `Welcome ${req.user.id} - role: ${req.user.role}` }));
+router.get('/staff-dashboard', protect, authorizeRoles('staff', 'admin'), (req, res) => res.json({ msg: 'Staff Dashboard' }));
+router.get('/admin-dashboard', protect, authorizeRoles('admin'), (req, res) => res.json({ msg: 'Admin Dashboard' }));
+
 export default router;
+

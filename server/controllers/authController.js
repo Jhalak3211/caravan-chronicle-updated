@@ -6,30 +6,55 @@ import jwt from 'jsonwebtoken';
 
 // Helper to determine if the input is an email
 const isEmail = (input) =>
-  /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/.test(input);
+  /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,})+$/.test(input);
 
 // @desc    Register a new user
 export const registerUser = async (req, res) => {
-  const { username, email, password } = req.body;
+  console.log('Incoming registration body:', req.body);
+  const { username, email, password, role = 'citizen' } = req.body;
+
+    if (!username || !email || !password) {
+    return res.status(400).json({ msg: 'Please fill all fields' });
+  }
+
   try {
     // Check for duplicate username or email
-    let user = await User.findOne({ $or: [{ email }, { username }] });
-    if (user)
+    let existingUser = await User.findOne({ $or: [{ email }, { username }] });
+    if (existingUser) {
       return res
         .status(400)
         .json({ msg: 'User already exists with that email or username.' });
+    }
 
-    // Create user and hash password
-    user = new User({ username, email, password });
+    // Hash password
     const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new user
+    const user = new User({
+      username,
+      email,
+      password: hashedPassword,
+      role,
+    });
+
     await user.save();
 
-    // Create and send JWT
-    const payload = { user: { id: user.id, role: user.role } };
+    // Create JWT
+    const payload = { user: { id: user._id, role: user.role } };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
       if (err) throw err;
-      res.json({ token });
+
+      res.status(201).json({
+        token,
+        user: {
+          id: user._id,
+          username: user.username,
+          email: user.email,
+          role: user.role,
+        },
+        msg: 'User registered successfully',
+      });
     });
   } catch (err) {
     console.error(err.message);
@@ -40,14 +65,14 @@ export const registerUser = async (req, res) => {
 // @desc    Login with email or username
 export const loginUser = async (req, res) => {
   const { identifier, password } = req.body;
+
   try {
     let user;
 
-    // Lookup by email or username
     if (isEmail(identifier)) {
-      user = await User.findOne({ email: identifier.toLowerCase() });
+      user = await User.findOne({ email: identifier.trim().toLowerCase() });
     } else {
-      user = await User.findOne({ username: identifier });
+      user = await User.findOne({ username: identifier.trim() });
     }
 
     if (!user) return res.status(400).json({ msg: 'Invalid Credentials' });
@@ -55,14 +80,24 @@ export const loginUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ msg: 'Invalid Credentials' });
 
-    // Create and send JWT
-    const payload = { user: { id: user.id, role: user.role } };
+    // Create JWT
+    const payload = { user: { id: user._id, role: user.role } };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
       if (err) throw err;
-      res.json({ token });
+
+      res.json({
+        token,
+        user: {
+          id: user._id,
+          username: user.username,
+          email: user.email,
+          role: user.role,
+        },
+      });
     });
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Server Error');
   }
 };
+
