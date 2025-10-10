@@ -7,6 +7,8 @@ import AdminDashboard from "./components/pages/Admin/AdminDashboard.jsx";
 import StaffDashboard from "./components/pages/Staff/StaffDashboard.jsx";
 import CitizenDashboard from "./components/pages/Citizen/CitizenDashboard.jsx";
 
+import ProtectedRoute from "./components/protectedRoute.jsx";
+
 // 🔹 Component to handle dynamic navigation links
 export function AuthButtons() {
   const navigate = useNavigate();
@@ -30,15 +32,13 @@ export function AuthButtons() {
       ) : (
         <>
           {/* Citizen Link */}
-          {user?.role === "citizen" && <Link to="/complaint">Submit Complaint</Link>}
+          {user?.role === "citizen" && <Link to="/dashboard/citizen">Dashboard</Link>}
 
           {/* Staff Link */}
-          {(user?.role === "staff" || user?.role === "admin") && (
-            <Link to="/staff/dashboard">Staff Dashboard</Link>
-          )}
+          {user?.role === "staff" && <Link to="/dashboard/staff">Dashboard</Link>}
 
           {/* Admin Link */}
-          {user?.role === "admin" && <Link to="/admin/dashboard">Admin Dashboard</Link>}
+          {user?.role === "admin" && <Link to="/dashboard/admin">Dashboard</Link>}
 
           <button onClick={handleLogout}>Logout</button>
         </>
@@ -51,30 +51,55 @@ export function AuthButtons() {
 export default function App() {
   return (
     <Router>
-      <nav className="navbar">
-        <Link to="/" className="logo">Complaint System</Link>
+      <nav className="navbar" style={{ display: "flex", justifyContent: "space-between", padding: "1rem", backgroundColor: "#f5f5f5" }}>
+        <Link to="/" className="logo" style={{ fontWeight: "bold", fontSize: "1.5rem" }}>Complaint System</Link>
         <AuthButtons />
       </nav>
 
       <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<div style={{ textAlign: "center", marginTop: "5rem", fontSize: "1.25rem" }}>Welcome! Please Register or Login to continue.</div>} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/complaint" element={<ComplaintForm />} />
-        <Route path="/staff/dashboard" element={<StaffDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/citizen/dashboard" element={<CitizenDashboard />} />
 
-        {/* Fixed closing Route */}
+        {/* Citizen Dashboard */}
         <Route
-          path="/"
+          path="/dashboard/citizen"
           element={
-            <div style={{ textAlign: "center", marginTop: "5rem", fontSize: "1.25rem" }}>
-              Welcome! Please Register or Login to continue.
-            </div>
+            <ProtectedRoute allowedRoles={["citizen"]}>
+              <CitizenDashboard />
+            </ProtectedRoute>
           }
+        />
+
+        {/* Staff Dashboard */}
+        <Route
+          path="/dashboard/staff"
+          element={
+            <ProtectedRoute allowedRoles={["staff", "officer"]}>
+              <StaffDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin Dashboard */}
+        <Route
+          path="/dashboard/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Fallback for unknown routes */}
+        <Route
+          path="*"
+          element={<div style={{ textAlign: "center", marginTop: "5rem", fontSize: "1.25rem" }}>Page not found! Please login.</div>}
         />
       </Routes>
     </Router>
   );
 }
+
 

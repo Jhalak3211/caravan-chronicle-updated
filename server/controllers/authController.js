@@ -16,6 +16,9 @@ export const registerUser = async (req, res) => {
     if (!username || !email || !password) {
     return res.status(400).json({ msg: 'Please fill all fields' });
   }
+  if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters long" });
+    }
 
   try {
     // Check for duplicate username or email
@@ -41,7 +44,9 @@ export const registerUser = async (req, res) => {
     await user.save();
 
     // Create JWT
-    const payload = { user: { id: user._id, role: user.role } };
+    const payload = {
+       user: { id: user._id, role: user.role, username: user.username },
+     };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
       if (err) throw err;
 
@@ -62,30 +67,44 @@ export const registerUser = async (req, res) => {
   }
 };
 
-// @desc    Login with email or username
+// login logic
 export const loginUser = async (req, res) => {
-  const { identifier, password } = req.body;
+  const { identifier, password } = req.body; // 'identifier' = email or username
 
   try {
-    let user;
+    //  Validate inputs
+    if (!identifier || !password) {
+      return res.status(400).json({ msg: "Email/Username and password are required" });
+    }
 
+    //  Find user by email or username
+    let user;
     if (isEmail(identifier)) {
       user = await User.findOne({ email: identifier.trim().toLowerCase() });
     } else {
       user = await User.findOne({ username: identifier.trim() });
     }
 
-    if (!user) return res.status(400).json({ msg: 'Invalid Credentials' });
+    if (!user) {
+      return res.status(400).json({ msg: "Invalid Credentials" });
+    }
 
+    //  Compare password securely
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ msg: 'Invalid Credentials' });
+    if (!isMatch) {
+      return res.status(400).json({ msg: "Invalid Credentials" });
+    }
 
-    // Create JWT
-    const payload = { user: { id: user._id, role: user.role } };
-    jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
+    //  Create JWT payload
+    const payload = {
+      user: { id: user._id, role: user.role, username: user.username },
+    };
+
+    //  Sign and send token
+    jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: "1h" }, (err, token) => {
       if (err) throw err;
 
-      res.json({
+      res.status(200).json({
         token,
         user: {
           id: user._id,
@@ -96,8 +115,8 @@ export const loginUser = async (req, res) => {
       });
     });
   } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
+    console.error("Login Error:", err.message);
+    res.status(500).json({ msg: "Server Error" });
   }
 };
 
