@@ -28,6 +28,11 @@ export default function Register() {
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
+     //password restriction
+    if (formData.password.length < 6) {
+    alert("⚠️ Password must be at least 6 characters long.");
+    return;
+  }
     setIsLoading(true);
     try {
       const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/register`, formData);
@@ -37,7 +42,7 @@ export default function Register() {
         localStorage.setItem("role", res.data.user?.role || "citizen");
         alert("Registration successful!");
 
-        // 🔁 Role-based redirection
+        // Role-based redirection
         const role = res.data.user?.role;
         if (role === "admin") navigate("/admin/dashboard");
         else if (role === "staff") navigate("/staff/dashboard");

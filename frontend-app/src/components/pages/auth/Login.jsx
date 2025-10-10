@@ -1,37 +1,34 @@
-
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-
 const COLORS = {
-  violetDark: "#2e1834",       
-  violetMid: "#4B0082",       
-  gold: "#CC9901",            
-  paleGold: "#e6c676",         
+  violetDark: "#2e1834",
+  violetMid: "#4B0082",
+  gold: "#CC9901",
+  paleGold: "#e6c676",
   glass: "rgba(255, 255, 255, 0.1)",
 };
 
 export default function Login() {
-  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [formData, setFormData] = useState({ identifier: "", password: "" }); // ✅ fixed key
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setFormData({ ...formData, [e.target.name]: e.target.value }); // ✅ fixed brace
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      const res = await axios.post("http://localhost:3000/api/auth/login", formData);
+      const res = await axios.post("http://localhost:5000/api/auth/login", formData); // ✅ fixed port + payload
       if (res.data.token) {
         localStorage.setItem("token", res.data.token);
         alert("Logged in successfully!");
-        if (res.data.user.role === 'admin') navigate('/admin-dashboard');
-        else if (res.data.user.role === 'staff') navigate('/staff-dashboard');
-        else navigate('/profile');
-
+        if (res.data.user.role === "admin") navigate("/admin/dashboard");
+        else if (res.data.user.role === "staff") navigate("/staff/dashboard");
+        else navigate("/citizen/dashboard");
       } else {
         alert("Login failed. No token received.");
       }
@@ -43,7 +40,7 @@ export default function Login() {
     }
   };
 
-  // Styles
+  // ✅ styles (unchanged)
   const containerStyle = {
     minHeight: "100vh",
     display: "flex",
@@ -51,7 +48,7 @@ export default function Login() {
     justifyContent: "center",
     background: `linear-gradient(135deg, ${COLORS.violetDark}, ${COLORS.violetMid})`,
     fontFamily: "Poppins, sans-serif",
-    color: COLORS.gold,  // base text color: golden yellow
+    color: COLORS.gold,
     padding: "1rem",
   };
 
@@ -72,7 +69,7 @@ export default function Login() {
     borderRadius: "8px",
     border: `1px solid ${COLORS.paleGold}`,
     backgroundColor: "rgba(255,255,255,0.15)",
-    color: COLORS.gold,  // input text golden
+    color: COLORS.gold,
     outline: "none",
     fontSize: "0.95rem",
     transition: "box-shadow 0.2s ease, background-color 0.2s ease",
@@ -82,7 +79,7 @@ export default function Login() {
     width: "100%",
     padding: "0.9rem",
     background: COLORS.gold,
-    color: COLORS.violetDark,  // button text is dark so it’s readable on gold
+    color: COLORS.violetDark,
     border: "none",
     borderRadius: "8px",
     fontWeight: "600",
@@ -109,6 +106,7 @@ export default function Login() {
         </h2>
 
         <form onSubmit={handleSubmit}>
+          {/* Identifier field (email or username) */}
           <div style={{ marginBottom: "1.2rem" }}>
             <label
               style={{
@@ -118,12 +116,12 @@ export default function Login() {
                 color: COLORS.gold,
               }}
             >
-              Email
+              Email or Username
             </label>
             <input
-              type="email"
-              name="email"
-              placeholder="Enter your email"
+              type="text"
+              name="identifier"
+              placeholder="Enter your email or username"
               onChange={handleChange}
               required
               style={inputStyleBase}
@@ -138,6 +136,7 @@ export default function Login() {
             />
           </div>
 
+          {/* Password field */}
           <div style={{ marginBottom: "1.5rem" }}>
             <label
               style={{
@@ -155,6 +154,7 @@ export default function Login() {
               placeholder="Enter your password"
               onChange={handleChange}
               required
+              minLength={6}
               style={inputStyleBase}
               onFocus={(e) => {
                 e.target.style.boxShadow = `0 0 8px ${COLORS.gold}`;
@@ -209,3 +209,4 @@ export default function Login() {
     </div>
   );
 }
+

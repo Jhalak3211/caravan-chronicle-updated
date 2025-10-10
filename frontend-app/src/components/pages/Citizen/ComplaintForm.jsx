@@ -1,71 +1,226 @@
-// src/components/ComplaintForm.jsx
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
 
-export default function ComplaintForm() {
-  const [data, setData] = useState({ title: "", description: "", latitude: "", longitude: "" });
-  const [photo, setPhoto] = useState(null);
-  const navigate = useNavigate();
+const COLORS = {
+  violetDark: "#2e1834",
+  violetMid: "#4B0082",
+  gold: "#CC9901",
+  white: "#ffffff",
+};
 
-  // --- PROTECTED ROUTE CHECK ---
+const ComplaintForm = () => {
+  const [formData, setFormData] = useState({
+    title: "",
+    description: "",
+    latitude: null,
+    longitude: null,
+    photo: null,
+  });
+  const [preview, setPreview] = useState(null);
+
+  // Automatically get user location
   useEffect(() => {
-    if (!localStorage.getItem("token")) {
-      navigate("/login");
-    }
-  }, [navigate]);
-
-  const handleChange = (e) => setData({ ...data, [e.target.name]: e.target.value });
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      alert("Authentication required.");
-      navigate("/login");
+    if (!navigator.geolocation) {
+      alert("Geolocation is not supported by your browser");
       return;
     }
 
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, val]) => formData.append(key, val));
-    if (photo) formData.append("photo", photo); // Appends the file
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setFormData((prev) => ({ ...prev, latitude, longitude }));
+      },
+      (err) => {
+        console.error("Location access denied", err);
+        alert("Please allow location access to submit a complaint.");
+      }
+    );
+  }, []);
+
+  // Handle text input changes
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  // Handle photo upload
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    setFormData({ ...formData, photo: file });
+    setPreview(URL.createObjectURL(file));
+  };
+
+  // Handle location refresh
+  const refreshLocation = () => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setFormData((prev) => ({ ...prev, latitude, longitude }));
+        alert("Location updated!");
+      },
+      (err) => alert("Unable to get location. Please allow access.")
+    );
+  };
+
+  // Handle form submission
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!formData.latitude || !formData.longitude) {
+      alert("Unable to fetch your location. Please allow location access.");
+      return;
+    }
+
+    const data = new FormData();
+    data.append("title", formData.title);
+    data.append("description", formData.description);
+    data.append("latitude", formData.latitude);
+    data.append("longitude", formData.longitude);
+    if (formData.photo) data.append("photo", formData.photo);
 
     try {
-      await axios.post("http://localhost:5000/api/complaints", formData, {
-        headers: {
-          Authorization: `Bearer ${token}`, // Sending the token
-          "Content-Type": "multipart/form-data", // Necessary for file uploads
-        },
+      const token = localStorage.getItem("token");
+      const res = await axios.post(
+        "http://localhost:5000/api/complaints",
+        data,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      alert(res.data.msg || "Complaint submitted successfully!");
+      setFormData({
+        title: "",
+        description: "",
+        latitude: formData.latitude,
+        longitude: formData.longitude,
+        photo: null,
       });
-      alert("Complaint submitted successfully!");
-      // Reset form
-      setData({ title: "", description: "", latitude: "", longitude: "" });
-      setPhoto(null);
-    } catch (error) {
-      console.error("Complaint submission failed:", error.response?.data || error.message);
-      if (error.response?.status === 401) {
-        localStorage.removeItem("token");
-        navigate("/login");
-        alert("Session expired. Please log in again.");
-      } else {
-        alert("Submission failed. Check console for details.");
-      }
+      setPreview(null);
+    } catch (err) {
+      console.error(err);
+      alert("Error submitting complaint");
     }
   };
 
   return (
-    <div className="form-container">
-      <h2>Submit Complaint</h2>
-      <form onSubmit={handleSubmit}>
-        <input name="title" placeholder="Title" value={data.title} onChange={handleChange} required />
-        <textarea name="description" placeholder="Description" value={data.description} onChange={handleChange} required />
-        <input name="latitude" placeholder="Latitude" value={data.latitude} onChange={handleChange} required />
-        <input name="longitude" placeholder="Longitude" value={data.longitude} onChange={handleChange} required />
-        <label>Attach Photo (Optional)</label>
-        <input type="file" onChange={(e) => setPhoto(e.target.files[0])} />
-        <button type="submit" className="submit-btn">Submit</button>
-      </form>
+    <div
+      style={{
+        minHeight: "100vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        background: `linear-gradient(135deg, ${COLORS.violetDark}, ${COLORS.violetMid})`,
+        padding: "1rem",
+        fontFamily: "Poppins, sans-serif",
+      }}
+    >
+      <div
+        style={{
+          background: COLORS.white,
+          borderRadius: "1rem",
+          padding: "2rem",
+          width: "100%",
+          maxWidth: "500px",
+          boxShadow: "0 0 25px rgba(0,0,0,0.4)",
+        }}
+      >
+        <h2
+          style={{
+            textAlign: "center",
+            color: COLORS.violetDark,
+            marginBottom: "1.5rem",
+          }}
+        >
+          Submit a Complaint
+        </h2>
+
+        <form onSubmit={handleSubmit}>
+          <label style={{ color: COLORS.violetDark }}>Title</label>
+          <input
+            type="text"
+            name="title"
+            value={formData.title}
+            onChange={handleChange}
+            placeholder="Complaint Title"
+            required
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              marginBottom: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${COLORS.violetDark}`,
+            }}
+          />
+
+          <label style={{ color: COLORS.violetDark }}>Description</label>
+          <textarea
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            placeholder="Complaint Description"
+            rows={5}
+            required
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              marginBottom: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${COLORS.violetDark}`,
+            }}
+          />
+
+          <label style={{ color: COLORS.violetDark }}>Photo (optional)</label>
+          <input type="file" accept="image/*" onChange={handlePhotoChange} />
+          {preview && (
+            <img
+              src={preview}
+              alt="Preview"
+              style={{ width: "100%", marginTop: "0.5rem", borderRadius: "8px" }}
+            />
+          )}
+
+          {formData.latitude && formData.longitude && (
+            <p style={{ marginTop: "1rem", color: COLORS.violetDark }}>
+              Your location: Latitude {formData.latitude.toFixed(5)}, Longitude{" "}
+              {formData.longitude.toFixed(5)}
+            </p>
+          )}
+
+          <button
+            type="button"
+            onClick={refreshLocation}
+            style={{
+              margin: "0.5rem 0 1rem 0",
+              padding: "0.5rem 1rem",
+              backgroundColor: COLORS.gold,
+              color: COLORS.violetDark,
+              border: "none",
+              borderRadius: "6px",
+              cursor: "pointer",
+            }}
+          >
+            Confirm/Update Location
+          </button>
+
+          <button
+            type="submit"
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              backgroundColor: COLORS.violetDark,
+              color: COLORS.white,
+              fontWeight: "bold",
+              border: "none",
+              borderRadius: "8px",
+              cursor: "pointer",
+            }}
+          >
+            Submit Complaint
+          </button>
+        </form>
+      </div>
     </div>
   );
-}
+};
+
+export default ComplaintForm;
+
+
