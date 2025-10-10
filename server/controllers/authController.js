@@ -44,7 +44,9 @@ export const registerUser = async (req, res) => {
     await user.save();
 
     // Create JWT
-    const payload = { user: { id: user._id, role: user.role } };
+    const payload = {
+       user: { id: user._id, role: user.role, username: user.username },
+     };
     jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' }, (err, token) => {
       if (err) throw err;
 
@@ -95,10 +97,7 @@ export const loginUser = async (req, res) => {
 
     //  Create JWT payload
     const payload = {
-      user: {
-        id: user._id,
-        role: user.role,
-      },
+      user: { id: user._id, role: user.role, username: user.username },
     };
 
     //  Sign and send token

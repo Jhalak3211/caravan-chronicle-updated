@@ -9,6 +9,7 @@ connectDB();
 import { protect, authorizeRoles } from "./middlewares/auth.js";
 import authRoutes from './routes/authRoutes.js';
 import complaintRoutes from './routes/complaintRoutes.js';
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 // Initialize the app
 const app = express();
@@ -33,6 +34,8 @@ app.get('/', (req, res) => {
 app.use('/api/auth', authRoutes);
 
 app.use('/api/complaints', complaintRoutes);
+
+app.use("/api/dashboard", dashboardRoutes);
 
 // This confirms the authMiddleware is working
 // app.get('/api/users/me', authMiddleware, (req, res) => {

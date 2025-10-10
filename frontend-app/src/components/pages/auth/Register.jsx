@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import axiosInstance from "../../../api/axiosInstance";
 import { useNavigate } from "react-router-dom";
 
 const COLORS = {
@@ -15,45 +15,44 @@ export default function Register() {
     username: "",
     email: "",
     password: "",
-    role: "citizen", // default role
+    role: "citizen",
   });
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
-  // Handle field changes
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
-     //password restriction
+    setError("");
+
     if (formData.password.length < 6) {
-    alert("⚠️ Password must be at least 6 characters long.");
-    return;
-  }
+      setError("⚠️ Password must be at least 6 characters long.");
+      return;
+    }
+
     setIsLoading(true);
     try {
-      const res = await axios.post(`${import.meta.env.VITE_API_URL}/api/auth/register`, formData);
+      const res = await axiosInstance.post("/api/auth/register", formData);
 
       if (res.data.token) {
-        localStorage.setItem("token", res.data.token);
-        localStorage.setItem("role", res.data.user?.role || "citizen");
-        alert("Registration successful!");
+         localStorage.setItem("token", res.data.token); // ← missing
+         localStorage.setItem("user", JSON.stringify(res.data.user));
 
-        // Role-based redirection
         const role = res.data.user?.role;
-        if (role === "admin") navigate("/admin/dashboard");
-        else if (role === "staff") navigate("/staff/dashboard");
-        else navigate("/citizen/dashboard");
+        if (role === "admin") navigate("/dashboard/admin");
+        else if (role === "staff") navigate("/dashboard/staff");
+        else navigate("/dashboard/citizen");
       } else {
-        alert("Registered successfully, please log in.");
+        setError("Registration successful, please log in.");
         navigate("/login");
       }
-    } catch (error) {
-      console.error("Registration error:", error.response?.data || error.message);
-      alert("Registration failed. Please try again.");
+    } catch (err) {
+      console.error("Registration error:", err.response?.data || err.message);
+      setError(err.response?.data?.msg || "Registration failed. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +102,6 @@ export default function Register() {
             required
             style={{ width: "100%", marginBottom: "1rem", padding: "0.8rem", borderRadius: "8px" }}
           />
-
           <input
             type="email"
             name="email"
@@ -112,17 +110,16 @@ export default function Register() {
             required
             style={{ width: "100%", marginBottom: "1rem", padding: "0.8rem", borderRadius: "8px" }}
           />
-
           <input
             type="password"
             name="password"
             placeholder="Password"
             onChange={handleChange}
             required
+            minLength={6}
             style={{ width: "100%", marginBottom: "1rem", padding: "0.8rem", borderRadius: "8px" }}
           />
 
-          {/* ✅ Role selection dropdown */}
           <select
             name="role"
             value={formData.role}
@@ -141,6 +138,8 @@ export default function Register() {
             <option value="staff">Staff</option>
             <option value="admin">Admin</option>
           </select>
+
+          {error && <p style={{ color: "red", fontSize: "0.85rem", marginBottom: "1rem" }}>{error}</p>}
 
           <button
             type="submit"
@@ -172,3 +171,4 @@ export default function Register() {
     </div>
   );
 }
+

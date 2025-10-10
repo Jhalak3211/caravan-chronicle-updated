@@ -2,38 +2,77 @@
 
 import { Schema, model } from 'mongoose';
 
-const ComplaintSchema = new Schema({
+const ComplaintSchema = new Schema(
+  {
     submitted_by: {
-        type: Schema.Types.ObjectId,
-        ref: 'User', 
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
     },
+
     assigned_to: {
-        type: Schema.Types.ObjectId,
-        ref: 'User',
-        default: null, 
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
     },
+
     title: {
-        type: String, required: true, trim: true, maxlength: 100
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 100,
     },
+
     description: {
-        type: String, required: true, maxlength: 500
+      type: String,
+      required: true,
+      maxlength: 500,
     },
+
+    category: {
+      type: String,
+      enum: ['Infrastructure', 'Sanitation', 'Water', 'Electricity', 'Other'],
+      default: 'Other',
+    },
+
+    priority: {
+      type: String,
+      enum: ['Low', 'Medium', 'High'],
+      default: 'Low',
+    },
+
     status: {
-        type: String,
-        enum: ['OPEN', 'IN_PROGRESS', 'RESOLVED'],
-        default: 'OPEN', 
+      type: String,
+      enum: ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'],
+      default: 'OPEN',
     },
-    location: {
-        latitude: { type: Number, required: true },
-        longitude: { type: Number, required: true },
+
+    remarks: {
+      type: String,
+      default: '',
     },
+
     photo_url: {
-        type: String, 
-        required: false, 
+      type: String,
+      default: '',
     },
+
+    location: {
+      latitude: { type: Number },
+      longitude: { type: Number },
+      address: { type: String, trim: true },
+    },
+
     created_at: { type: Date, default: Date.now },
-    updated_at: { type: Date, default: Date.now }
+    updated_at: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+// Auto-update the updated_at timestamp
+ComplaintSchema.pre('save', function (next) {
+  this.updated_at = Date.now();
+  next();
 });
 
 export default model('Complaint', ComplaintSchema);

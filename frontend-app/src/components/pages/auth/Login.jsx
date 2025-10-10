@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import axios from "axios";
+import axiosInstance from "../../../api/axiosInstance"; // Use centralized axios
 import { useNavigate } from "react-router-dom";
 
 const COLORS = {
@@ -11,36 +11,45 @@ const COLORS = {
 };
 
 export default function Login() {
-  const [formData, setFormData] = useState({ identifier: "", password: "" }); // ✅ fixed key
+  const [formData, setFormData] = useState({ identifier: "", password: "" });
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(""); // Inline error message
   const navigate = useNavigate();
 
   const handleChange = (e) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value }); // ✅ fixed brace
+    setFormData({ ...formData, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
+    setError(""); // Clear previous errors
+
     try {
-      const res = await axios.post("http://localhost:5000/api/auth/login", formData); // ✅ fixed port + payload
+      const res = await axiosInstance.post("/api/auth/login", formData);
+
       if (res.data.token) {
-        localStorage.setItem("token", res.data.token);
-        alert("Logged in successfully!");
-        if (res.data.user.role === "admin") navigate("/admin/dashboard");
-        else if (res.data.user.role === "staff") navigate("/staff/dashboard");
-        else navigate("/citizen/dashboard");
+          localStorage.setItem("token", res.data.token); // 
+          localStorage.setItem("user", JSON.stringify(res.data.user));
+
+        // Redirect based on role
+        if (res.data.user.role === "admin") navigate("/dashboard/admin");
+        else if (res.data.user.role === "staff") navigate("/dashboard/staff");
+        else navigate("/dashboard/citizen");
       } else {
-        alert("Login failed. No token received.");
+        setError("Login failed. No token received.");
       }
-    } catch (error) {
-      console.error("Login failed:", error.response?.data || error.message);
-      alert("Login failed. Please check your credentials and ensure the backend is running.");
+    } catch (err) {
+      console.error("Login failed:", err.response?.data || err.message);
+      setError(
+        err.response?.data?.msg ||
+          "Login failed. Please check your credentials and ensure the backend is running."
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  // ✅ styles (unchanged)
+  // Styles (unchanged)
   const containerStyle = {
     minHeight: "100vh",
     display: "flex",
@@ -106,7 +115,7 @@ export default function Login() {
         </h2>
 
         <form onSubmit={handleSubmit}>
-          {/* Identifier field (email or username) */}
+          {/* Identifier field */}
           <div style={{ marginBottom: "1.2rem" }}>
             <label
               style={{
@@ -125,14 +134,6 @@ export default function Login() {
               onChange={handleChange}
               required
               style={inputStyleBase}
-              onFocus={(e) => {
-                e.target.style.boxShadow = `0 0 8px ${COLORS.gold}`;
-                e.target.style.backgroundColor = "rgba(255,255,255,0.2)";
-              }}
-              onBlur={(e) => {
-                e.target.style.boxShadow = "none";
-                e.target.style.backgroundColor = "rgba(255,255,255,0.15)";
-              }}
             />
           </div>
 
@@ -156,30 +157,17 @@ export default function Login() {
               required
               minLength={6}
               style={inputStyleBase}
-              onFocus={(e) => {
-                e.target.style.boxShadow = `0 0 8px ${COLORS.gold}`;
-                e.target.style.backgroundColor = "rgba(255,255,255,0.2)";
-              }}
-              onBlur={(e) => {
-                e.target.style.boxShadow = "none";
-                e.target.style.backgroundColor = "rgba(255,255,255,0.15)";
-              }}
             />
           </div>
 
-          <button
-            type="submit"
-            style={buttonStyle}
-            disabled={isLoading}
-            onMouseEnter={(e) => {
-              e.target.style.boxShadow = `0 0 20px ${COLORS.gold}`;
-              e.target.style.transform = "scale(1.03)";
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.boxShadow = `0 0 12px ${COLORS.gold}`;
-              e.target.style.transform = "scale(1)";
-            }}
-          >
+          {/* Inline error */}
+          {error && (
+            <p style={{ color: "red", fontSize: "0.85rem", marginBottom: "1rem" }}>
+              {error}
+            </p>
+          )}
+
+          <button type="submit" style={buttonStyle} disabled={isLoading}>
             {isLoading ? "Logging in..." : "Login"}
           </button>
         </form>
@@ -209,4 +197,3 @@ export default function Login() {
     </div>
   );
 }
-

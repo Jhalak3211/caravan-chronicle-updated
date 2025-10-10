@@ -12,6 +12,9 @@ const ComplaintForm = () => {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
+    category: "Other",
+    priority: "Low",
+    address: "",
     latitude: null,
     longitude: null,
     photo: null,
@@ -73,6 +76,9 @@ const ComplaintForm = () => {
     const data = new FormData();
     data.append("title", formData.title);
     data.append("description", formData.description);
+    data.append("category", formData.category);
+    data.append("priority", formData.priority);
+    data.append("address", formData.address);
     data.append("latitude", formData.latitude);
     data.append("longitude", formData.longitude);
     if (formData.photo) data.append("photo", formData.photo);
@@ -82,13 +88,16 @@ const ComplaintForm = () => {
       const res = await axios.post(
         "http://localhost:5000/api/complaints",
         data,
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { "x-auth-token": token } } // backend expects x-auth-token
       );
 
-      alert(res.data.msg || "Complaint submitted successfully!");
+      alert(res.data.message || "Complaint submitted successfully!");
       setFormData({
         title: "",
         description: "",
+        category: "Other",
+        priority: "Low",
+        address: "",
         latitude: formData.latitude,
         longitude: formData.longitude,
         photo: null,
@@ -133,6 +142,7 @@ const ComplaintForm = () => {
         </h2>
 
         <form onSubmit={handleSubmit}>
+          {/* Title */}
           <label style={{ color: COLORS.violetDark }}>Title</label>
           <input
             type="text"
@@ -150,6 +160,7 @@ const ComplaintForm = () => {
             }}
           />
 
+          {/* Description */}
           <label style={{ color: COLORS.violetDark }}>Description</label>
           <textarea
             name="description"
@@ -167,6 +178,64 @@ const ComplaintForm = () => {
             }}
           />
 
+          {/* Category */}
+          <label style={{ color: COLORS.violetDark }}>Category</label>
+          <select
+            name="category"
+            value={formData.category}
+            onChange={handleChange}
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              marginBottom: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${COLORS.violetDark}`,
+            }}
+          >
+            <option value="Infrastructure">Infrastructure</option>
+            <option value="Sanitation">Sanitation</option>
+            <option value="Water">Water</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Other">Other</option>
+          </select>
+
+          {/* Priority */}
+          <label style={{ color: COLORS.violetDark }}>Priority</label>
+          <select
+            name="priority"
+            value={formData.priority}
+            onChange={handleChange}
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              marginBottom: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${COLORS.violetDark}`,
+            }}
+          >
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+          </select>
+
+          {/* Address */}
+          <label style={{ color: COLORS.violetDark }}>Address (optional)</label>
+          <input
+            type="text"
+            name="address"
+            value={formData.address}
+            onChange={handleChange}
+            placeholder="Your Address"
+            style={{
+              width: "100%",
+              padding: "0.8rem",
+              marginBottom: "1rem",
+              borderRadius: "8px",
+              border: `1px solid ${COLORS.violetDark}`,
+            }}
+          />
+
+          {/* Photo Upload */}
           <label style={{ color: COLORS.violetDark }}>Photo (optional)</label>
           <input type="file" accept="image/*" onChange={handlePhotoChange} />
           {preview && (
@@ -177,6 +246,7 @@ const ComplaintForm = () => {
             />
           )}
 
+          {/* Location */}
           {formData.latitude && formData.longitude && (
             <p style={{ marginTop: "1rem", color: COLORS.violetDark }}>
               Your location: Latitude {formData.latitude.toFixed(5)}, Longitude{" "}
@@ -222,5 +292,6 @@ const ComplaintForm = () => {
 };
 
 export default ComplaintForm;
+
 
 
