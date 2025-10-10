@@ -14,7 +14,7 @@ export const submitComplaint = async (req, res) => {
     }
 
     // Role check: only citizen/user can submit
-    if (req.user.role !== 'citizen' && req.user.role !== 'user') {
+    if (!['citizen', 'user'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Only citizens can submit complaints' });
     }
 
@@ -29,17 +29,15 @@ export const submitComplaint = async (req, res) => {
       address = '',
     } = req.body;
 
-    // Validate required fields
     if (!title.trim() || !description.trim()) {
       return res.status(400).json({ success: false, message: 'Title and description are required' });
     }
 
     // Optional photo
-    const photo_url = req.file ? req.file.path : '';
+    const photo_url = req.file?.path || '';
 
-    // Build complaint object
     const complaintData = {
-      submitted_by: req.user.id,
+      submitted_by: req.user.id, // must match JWT payload user.id
       title: title.trim(),
       description: description.trim(),
       category,
@@ -52,11 +50,9 @@ export const submitComplaint = async (req, res) => {
       },
     };
 
-    // Save to database
     const complaint = await Complaint.create(complaintData);
 
-    // Respond with created complaint
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Complaint submitted successfully',
       complaint,
@@ -64,7 +60,7 @@ export const submitComplaint = async (req, res) => {
 
   } catch (error) {
     console.error('Error submitting complaint:', error.stack);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Server Error',
       error: error.message,
@@ -77,32 +73,34 @@ export const submitComplaint = async (req, res) => {
  */
 export const getComplaints = async (req, res) => {
   try {
-    let filter = {};
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ success: false, message: 'User not authenticated' });
+    }
 
-    // Role-based filtering
+    let filter = {};
     if (req.user.role === 'citizen') filter.submitted_by = req.user.id;
     if (req.user.role === 'staff') filter.assigned_to = req.user.id;
-    // Admin can see all complaints, so no filter
+    // Admin sees all
 
     const complaints = await Complaint.find(filter)
-      .populate('submitted_by', 'username email') // adjust to your User model
+      .populate('submitted_by', 'username email')
       .populate('assigned_to', 'username email')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ success: true, complaints });
+    return res.status(200).json(complaints);
   } catch (error) {
     console.error('Error fetching complaints:', error.stack);
-    res.status(500).json({ success: false, message: 'Error fetching complaints', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error fetching complaints', error: error.message });
   }
 };
 
 /**
- * Assign Complaint — admin assigns a complaint to staff
+ * Assign Complaint — admin assigns complaint to staff
  */
 export const assignComplaint = async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
-      return res.status(403).json({ message: 'Access denied' });
+      return res.status(403).json({ success: false, message: 'Access denied' });
     }
 
     const { complaintId, staffId } = req.body;
@@ -115,17 +113,17 @@ export const assignComplaint = async (req, res) => {
       .populate('assigned_to', 'username email')
       .populate('submitted_by', 'username email');
 
-    if (!complaint) return res.status(404).json({ message: 'Complaint not found' });
+    if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found' });
 
-    res.status(200).json({ success: true, message: 'Complaint assigned successfully', complaint });
+    return res.status(200).json({ success: true, message: 'Complaint assigned successfully', complaint });
   } catch (error) {
     console.error('Error assigning complaint:', error.stack);
-    res.status(500).json({ success: false, message: 'Error assigning complaint', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error assigning complaint', error: error.message });
   }
 };
 
 /**
- * Update Complaint Status — staff/admin update status
+ * Update Complaint Status — staff/admin
  */
 export const updateComplaintStatus = async (req, res) => {
   try {
@@ -133,15 +131,14 @@ export const updateComplaintStatus = async (req, res) => {
     const validStatuses = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
 
     if (!validStatuses.includes(status)) {
-      return res.status(400).json({ message: 'Invalid status value' });
+      return res.status(400).json({ success: false, message: 'Invalid status value' });
     }
 
     const complaint = await Complaint.findById(complaintId);
-    if (!complaint) return res.status(404).json({ message: 'Complaint not found' });
+    if (!complaint) return res.status(404).json({ success: false, message: 'Complaint not found' });
 
-    // Staff cannot reassign
     if (req.user.role === 'staff' && status === 'ASSIGNED') {
-      return res.status(400).json({ message: 'Staff cannot reassign complaint' });
+      return res.status(400).json({ success: false, message: 'Staff cannot reassign complaint' });
     }
 
     complaint.status = status;
@@ -149,10 +146,11 @@ export const updateComplaintStatus = async (req, res) => {
     complaint.updated_at = Date.now();
     await complaint.save();
 
-    res.status(200).json({ success: true, message: 'Status updated successfully', complaint });
+    return res.status(200).json({ success: true, message: 'Status updated successfully', complaint });
   } catch (error) {
     console.error('Error updating complaint status:', error.stack);
-    res.status(500).json({ success: false, message: 'Error updating status', error: error.message });
+    return res.status(500).json({ success: false, message: 'Error updating status', error: error.message });
   }
 };
+
 
