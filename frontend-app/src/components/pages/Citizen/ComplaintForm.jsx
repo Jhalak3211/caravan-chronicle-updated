@@ -85,11 +85,17 @@ const ComplaintForm = () => {
 
     try {
       const token = localStorage.getItem("token");
+      if (!token) {
+        alert("You are not logged in!");
+        return;
+      }
       const res = await axios.post(
-        "http://localhost:5000/api/complaints",
-        data,
-        { headers: { "x-auth-token": token } } // backend expects x-auth-token
-      );
+         "http://localhost:5000/api/complaints",
+           data,
+        {
+        headers: {
+      Authorization: `Bearer ${token}`}}
+);
 
       alert(res.data.message || "Complaint submitted successfully!");
       setFormData({
@@ -104,8 +110,8 @@ const ComplaintForm = () => {
       });
       setPreview(null);
     } catch (err) {
-      console.error(err);
-      alert("Error submitting complaint");
+       console.error("Complaint submission error:", err.response?.data || err.message);
+      alert("Error submitting complaint"+ (err.response?.data?.message || err.message));
     }
   };
 

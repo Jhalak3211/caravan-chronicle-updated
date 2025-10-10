@@ -1,4 +1,4 @@
-// server/controllers/complaintController.j
+// server/controllers/complaintController.js
 
 import Complaint from '../models/Complaint.js';
 
@@ -8,10 +8,8 @@ import Complaint from '../models/Complaint.js';
  */
 export const submitComplaint = async (req, res) => {
   try {
-    
-
     // Ensure user info exists
-    if (!req.user || !req.user._id) {
+    if (!req.user || !req.user.id) {
       return res.status(401).json({ success: false, message: 'User not authenticated' });
     }
 
@@ -41,7 +39,7 @@ export const submitComplaint = async (req, res) => {
 
     // Build complaint object
     const complaintData = {
-      submitted_by: req.user._id,
+      submitted_by: req.user.id,
       title: title.trim(),
       description: description.trim(),
       category,
@@ -74,26 +72,33 @@ export const submitComplaint = async (req, res) => {
   }
 };
 
+/**
+ * Get Complaints — returns complaints based on role
+ */
 export const getComplaints = async (req, res) => {
   try {
     let filter = {};
 
-    if (req.user.role === 'citizen') filter.submitted_by = req.user._id;
-    if (req.user.role === 'staff') filter.assigned_to = req.user._id;
+    // Role-based filtering
+    if (req.user.role === 'citizen') filter.submitted_by = req.user.id;
+    if (req.user.role === 'staff') filter.assigned_to = req.user.id;
     // Admin can see all complaints, so no filter
 
     const complaints = await Complaint.find(filter)
-      .populate('submitted_by', 'name email')
-      .populate('assigned_to', 'name email')
-      .sort({ createdAt: -1 }); // latest first
+      .populate('submitted_by', 'username email') // adjust to your User model
+      .populate('assigned_to', 'username email')
+      .sort({ createdAt: -1 });
 
-    res.status(200).json(complaints);
+    res.status(200).json({ success: true, complaints });
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching complaints', error: error.message });
+    console.error('Error fetching complaints:', error.stack);
+    res.status(500).json({ success: false, message: 'Error fetching complaints', error: error.message });
   }
 };
 
-  //admin
+/**
+ * Assign Complaint — admin assigns a complaint to staff
+ */
 export const assignComplaint = async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
@@ -107,18 +112,21 @@ export const assignComplaint = async (req, res) => {
       { assigned_to: staffId, status: 'ASSIGNED', updated_at: Date.now() },
       { new: true }
     )
-      .populate('assigned_to', 'name email')
-      .populate('submitted_by', 'name email');
+      .populate('assigned_to', 'username email')
+      .populate('submitted_by', 'username email');
 
     if (!complaint) return res.status(404).json({ message: 'Complaint not found' });
 
-    res.status(200).json({ message: 'Complaint assigned successfully', complaint });
+    res.status(200).json({ success: true, message: 'Complaint assigned successfully', complaint });
   } catch (error) {
-    res.status(500).json({ message: 'Error assigning complaint', error: error.message });
+    console.error('Error assigning complaint:', error.stack);
+    res.status(500).json({ success: false, message: 'Error assigning complaint', error: error.message });
   }
 };
 
-// to update complain status
+/**
+ * Update Complaint Status — staff/admin update status
+ */
 export const updateComplaintStatus = async (req, res) => {
   try {
     const { complaintId, status, remarks } = req.body;
@@ -131,7 +139,7 @@ export const updateComplaintStatus = async (req, res) => {
     const complaint = await Complaint.findById(complaintId);
     if (!complaint) return res.status(404).json({ message: 'Complaint not found' });
 
-    // Role-based restriction (optional)
+    // Staff cannot reassign
     if (req.user.role === 'staff' && status === 'ASSIGNED') {
       return res.status(400).json({ message: 'Staff cannot reassign complaint' });
     }
@@ -141,8 +149,10 @@ export const updateComplaintStatus = async (req, res) => {
     complaint.updated_at = Date.now();
     await complaint.save();
 
-    res.status(200).json({ message: 'Status updated successfully', complaint });
+    res.status(200).json({ success: true, message: 'Status updated successfully', complaint });
   } catch (error) {
-    res.status(500).json({ message: 'Error updating status', error: error.message });
+    console.error('Error updating complaint status:', error.stack);
+    res.status(500).json({ success: false, message: 'Error updating status', error: error.message });
   }
 };
+
