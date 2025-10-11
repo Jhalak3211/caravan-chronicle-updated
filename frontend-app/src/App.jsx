@@ -87,9 +87,33 @@ const linkStyle = {
 export default function App() {
   return (
     <Router>
-      
+      {/* 🔸 Navbar */}
+      <nav
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "1rem 2rem",
+          backgroundColor: "#f8f9fa",
+          borderBottom: "1px solid #ddd",
+        }}
+      >
+        <Link
+          to="/"
+          style={{
+            fontWeight: "bold",
+            fontSize: "1.5rem",
+            textDecoration: "none",
+            color: "#333",
+          }}
+        >
+          Complaint System
+        </Link>
 
-      
+        <AuthButtons />
+      </nav>
+
+      {/* 🔸 Routes */}
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<HomePage />} />
