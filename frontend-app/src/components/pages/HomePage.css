@@ -1,0 +1,143 @@
+/* === Base Layout === */
+.home-container {
+    position: relative;
+    padding: 2rem;
+    font-family: 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    background-color: #1e1b2f; /* Dark background */
+    color: #f8f8f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+}
+
+/* === Overlay / Decorative Background === */
+.overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.05);
+    z-index: 1;
+}
+
+/* === Content Wrapper === */
+.content {
+    position: relative;
+    z-index: 2;
+    max-width: 700px;
+    padding: 2rem;
+    text-align: center;
+}
+
+/* === Title / Heading === */
+.title {
+    font-size: 4rem; /* Large font */
+    font-weight: 800;
+    color: #E0C75E; /* Gold highlight */
+    margin-bottom: 2rem; /* Increased spacing below title */
+    text-align: center;
+}
+
+.title span {
+    color: #DAA520; /* Optional colored span */
+}
+
+/* === Subtitle / Description === */
+.subtitle {
+    font-size: 1.5rem;
+    color: #ccc;
+    margin-bottom: 3rem; /* Increased spacing below subtitle */
+    line-height: 1.6;
+    text-align: center;
+}
+
+/* === Buttons Container === */
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 2rem; /* Horizontal spacing between buttons */
+    margin-top: 1rem; /* Optional spacing above buttons */
+}
+
+/* === Buttons === */
+.btn {
+    text-decoration: none;
+    padding: 1rem 3rem; /* Larger buttons */
+    border-radius: 8px;
+    font-weight: bold;
+    font-size: 1.5rem; /* Larger font */
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+/* Login Button */
+.login-btn {
+    background-color: #4B0082; /* Dark purple */
+    color: #DAA520; /* Gold text */
+    border: 1px solid #DAA520;
+}
+
+.login-btn:hover {
+    background-color: #360061;
+    box-shadow: 0 0 12px rgba(218, 165, 32, 0.4);
+    transform: translateY(-2px);
+}
+
+/* Register Button */
+.register-btn {
+    background-color: #cc3366; /* Pinkish highlight */
+    color: #fff;
+    border: 1px solid #cc3366;
+}
+
+.register-btn:hover {
+    background-color: #991f4d;
+    box-shadow: 0 0 12px rgba(204, 51, 102, 0.4);
+    transform: translateY(-2px);
+}
+
+/* === Decorative Circles === */
+.decor {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0.1;
+    z-index: 0;
+}
+
+.decor-purple {
+    background-color: #4B0082;
+    width: 250px;
+    height: 250px;
+    top: 5%;
+    left: -80px;
+}
+
+.decor-pink {
+    background-color: #cc3366;
+    width: 300px;
+    height: 300px;
+    bottom: 0;
+    right: -100px;
+}
+
+/* === Responsive Design === */
+@media (max-width: 768px) {
+    .title {
+        font-size: 3rem;
+    }
+    .subtitle {
+        font-size: 1.2rem;
+    }
+    .buttons {
+        flex-direction: column;
+        gap: 1.5rem; /* Vertical spacing on mobile */
+    }
+    .btn {
+        padding: 0.9rem 2.5rem;
+        font-size: 1.3rem;
+    }
+}
