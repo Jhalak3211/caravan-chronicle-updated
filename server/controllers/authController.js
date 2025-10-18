@@ -1,14 +1,14 @@
-// server/controllers/authController.js
+
 
 import User from '../models/User.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
-// Helper to determine if the input is an email
+
 const isEmail = (input) =>
   /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,})+$/.test(input);
 
-// @desc    Register a new user
+//  Register a new user
 export const registerUser = async (req, res) => {
   console.log('Incoming registration body:', req.body);
   const { username, email, password, role = 'citizen' } = req.body;
@@ -21,7 +21,7 @@ export const registerUser = async (req, res) => {
     }
 
   try {
-    // Check for duplicate username or email
+    
     let existingUser = await User.findOne({ $or: [{ email }, { username }] });
     if (existingUser) {
       return res
@@ -69,7 +69,7 @@ export const registerUser = async (req, res) => {
 
 // login logic
 export const loginUser = async (req, res) => {
-  const { identifier, password } = req.body; // 'identifier' = email or username
+  const { identifier, password } = req.body; 
 
   try {
     //  Validate inputs

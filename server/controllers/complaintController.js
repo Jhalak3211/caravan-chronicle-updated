@@ -14,7 +14,7 @@ export const submitComplaint = async (req, res) => {
     }
 
     // Role check: only citizen/user can submit
-    if (!['citizen', 'user'].includes(req.user.role)) {
+    if (!'citizen'.includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Only citizens can submit complaints' });
     }
 

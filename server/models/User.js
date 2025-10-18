@@ -27,7 +27,7 @@ const UserSchema = new Schema({
     lowercase: true
   }
 }, {
-  timestamps: true, // <--- CORRECT PLACEMENT (As a Schema Option)
+  timestamps: true, 
 });
 
 export default model('User', UserSchema);
